@@ -970,7 +970,7 @@ function fetch_web_reservations_for_date(mysqli $conn, string $mysqlDate, array 
             'J_Email'         => trim((string)($row['titular_email'] ?? '')),
             'K_BookingReference' => trim((string)($row['reference_id'] ?? '')),
             'TravelDate'      => web_db_date_to_planilla((string)($row['fecha_actividad'] ?? '')),
-            'CategoryHint'    => categorize_experience_fallback($experience),
+            'CategoryHint'    => categorize_web_experience_code($row['experiencia_nombre'] ?? null) ?? categorize_experience_fallback($experience),
             'isPrivate'       => is_private_web_db_row($row),
         ]);
     }

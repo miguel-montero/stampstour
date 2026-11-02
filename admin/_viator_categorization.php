@@ -53,3 +53,22 @@ function classify_viator_maipo_grade(?string $productCode, ?string $tourGrade, ?
 
     return null;
 }
+
+/**
+ * Maps a WEB booking's experiencias.nombre code to its cruise category.
+ * Returns null for non-cruise codes so callers fall back to keyword matching.
+ *
+ * Needed because every cruise product's public name contains "Valparaiso",
+ * so the keyword fallback wrongly filed all of them under
+ * 'Valparaíso & Viña del Mar'. Category strings match the Viator
+ * 20268P23/P24/P26/P29 mapping in consolidate-day/month.
+ */
+function categorize_web_experience_code(?string $expCode): ?string {
+    return match (strtoupper(trim((string)$expCode))) {
+        'DROP_CRUISE.SA'   => 'Transfer to San Antonio port prior cruise with tour in Valparaiso and Casablanca',
+        'DROP_CRUISE.VLPO' => 'Transfer to Valparaiso Cruise Terminal with Winery & Town Tour',
+        'CRUISE.SA_STGO'   => 'San Antonio after Cruise tour to Valparaiso and Casablanca Drop off in Santiago',
+        'CRUISE.VLP_STGO'  => 'Valparaiso after Cruise tour to Valparaiso and Casablanca Drop off in Santiago',
+        default            => null,
+    };
+}
