@@ -1219,6 +1219,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   *{box-sizing:border-box}
   body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:var(--ink)}
   .wrap{max-width:1100px;margin:auto;padding:20px}
+  /* Theme style.css forces h1-h6 to #2a2a2a, which is invisible on this dark page */
+  h1,h2,h3,h4,h5,h6{color:var(--ink)}
   h1{font-size:20px;margin:0 0 8px}
   .sub{color:var(--muted);margin:0 0 16px}
   form{background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px}

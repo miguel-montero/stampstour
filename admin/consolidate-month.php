@@ -1006,6 +1006,8 @@ $grouped = group_by_date_and_category($consolidated);
 <style>
 :root{--bg:#0b0e13;--card:#121722;--chip:#1b2331;--muted:#9aa3b2;--ink:#e6ebf2;--brand:#6aa1ff;--ok:#65d6ad;--warn:#f0b35d}
 *{box-sizing:border-box} body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:var(--ink)}
+/* Theme style.css forces h1-h6 to #2a2a2a, which is invisible on this dark page */
+h1,h2,h3,h4,h5,h6{color:var(--ink)}
 .wrap{max-width:1200px;margin:auto;padding:20px} h1{font-size:22px;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 16px}
 form{background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px}.row{display:flex;gap:12px;flex-wrap:wrap}.box{flex:1 1 260px;background:var(--chip);border-radius:12px;padding:12px} input[type=file]{width:100%}
 .btn{background:var(--brand);border:none;border-radius:10px;padding:8px 12px;color:white;font-weight:700;cursor:pointer}.btn-mini{background:#2a3650;border:1px solid #42567a;border-radius:8px;padding:4px 8px;color:#cfe0ff;font-size:12px;margin-left:8px}
