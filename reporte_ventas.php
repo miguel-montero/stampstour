@@ -17,6 +17,9 @@ $end_date   = stampstour_valid_date($_GET['end_date'] ?? null, date('Y-m-t'));
 $PRIVATE_EXPR = "(IFNULL(e.nombre_publico, '') = 'Custom Invoice' OR IFNULL(r.is_private, 0) = 1)";
 $JOYCE_ONLY  = "v.id_vendedor = 11";
 $NOT_JOYCE   = "(v.id_vendedor IS NULL OR v.id_vendedor <> 11)";
+// Travel agents: vendedores del canal TA (portal TA y agentes antiguos). Van en su propia tabla.
+$TA_ONLY     = "IFNULL(v.canal_venta, '') = 'TA'";
+$NOT_TA      = "IFNULL(v.canal_venta, '') <> 'TA'";
 
 $whereBase   = "r.fecha_reserva BETWEEN '{$start_date}' AND '{$end_date}' AND r.estado = 'realizado'";
 
@@ -48,7 +51,7 @@ $ORDER_BY = " ORDER BY e.id_experiencia, r.fecha_reserva, r.id_reserva";
 $query_no_custom = "
 SELECT $SELECT_COMMON
 $FROM_JOINS
-WHERE $whereBase AND NOT ($PRIVATE_EXPR) AND $NOT_JOYCE
+WHERE $whereBase AND NOT ($PRIVATE_EXPR) AND $NOT_JOYCE AND $NOT_TA
 $ORDER_BY";
 $result_no_custom = $conn->query($query_no_custom);
 
@@ -59,14 +62,14 @@ SELECT
   SUM(r.ninos)       AS total_ninos,
   SUM(r.infantes)    AS total_infantes
 $FROM_JOINS
-WHERE $whereBase AND NOT ($PRIVATE_EXPR) AND $NOT_JOYCE";
+WHERE $whereBase AND NOT ($PRIVATE_EXPR) AND $NOT_JOYCE AND $NOT_TA";
 $totalRow_no_custom = $conn->query($queryTotal_no_custom)->fetch_assoc();
 
 /** ---- Tabla 2: SOLO privados (Custom Invoice o is_private = 1) (EXCLUYE Joyce pero MANTIENE NULL) ---- */
 $query_custom = "
 SELECT $SELECT_COMMON
 $FROM_JOINS
-WHERE $whereBase AND ($PRIVATE_EXPR) AND $NOT_JOYCE
+WHERE $whereBase AND ($PRIVATE_EXPR) AND $NOT_JOYCE AND $NOT_TA
 $ORDER_BY";
 $result_custom = $conn->query($query_custom);
 
@@ -77,7 +80,7 @@ SELECT
   SUM(r.ninos)       AS total_ninos,
   SUM(r.infantes)    AS total_infantes
 $FROM_JOINS
-WHERE $whereBase AND ($PRIVATE_EXPR) AND $NOT_JOYCE";
+WHERE $whereBase AND ($PRIVATE_EXPR) AND $NOT_JOYCE AND $NOT_TA";
 $totalRow_custom = $conn->query($queryTotal_custom)->fetch_assoc();
 
 /** ---- Tabla 3: Vendedores externos (Joyce = ID 11) ---- */
@@ -97,6 +100,24 @@ SELECT
 $FROM_JOINS
 WHERE $whereBase AND ($JOYCE_ONLY)";
 $totalRow_joyce = $conn->query($queryTotal_joyce)->fetch_assoc();
+
+/** ---- Tabla 4: Travel Agents (canal TA, precios especiales). Joyce queda solo en la tabla 3. ---- */
+$query_ta = "
+SELECT $SELECT_COMMON
+$FROM_JOINS
+WHERE $whereBase AND $TA_ONLY AND $NOT_JOYCE
+ORDER BY v.nombre_vendedor, r.fecha_reserva, r.id_reserva";
+$result_ta = $conn->query($query_ta);
+
+$queryTotal_ta = "
+SELECT
+  SUM(r.total_venta) AS total_venta,
+  SUM(r.adultos)     AS total_adultos,
+  SUM(r.ninos)       AS total_ninos,
+  SUM(r.infantes)    AS total_infantes
+$FROM_JOINS
+WHERE $whereBase AND $TA_ONLY AND $NOT_JOYCE";
+$totalRow_ta = $conn->query($queryTotal_ta)->fetch_assoc();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -342,6 +363,77 @@ $totalRow_joyce = $conn->query($queryTotal_joyce)->fetch_assoc();
               </td>
               <td colspan="3"></td>
               <td class="text-end">$<?= number_format((float)$totalRow_joyce['total_venta'],0,',','.') ?></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla 4: Travel Agents (canal TA, precios especiales) -->
+  <div class="card mb-4">
+    <div class="card-header bg-info d-flex justify-content-between align-items-center">
+      <span>Travel Agents</span>
+      <span class="badge text-bg-dark">Rango: <?= htmlspecialchars($start_date) ?> a <?= htmlspecialchars($end_date) ?></span>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover table-bordered align-middle mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th>Agente</th>
+              <th>Experiencia</th>
+              <th>Referencia</th>
+              <th>Reserva</th>
+              <th>Actividad</th>
+              <th>Titular</th>
+              <th class="text-end">Adultos</th>
+              <th class="text-end">Niños</th>
+              <th class="text-end">Infantes</th>
+              <th class="text-end">Total Pax</th>
+              <th>Pickup</th>
+              <th>Dropoff</th>
+              <th class="text-end">Total Venta</th>
+            </tr>
+          </thead>
+          <tbody>
+          <?php while ($row = $result_ta->fetch_assoc()): ?>
+            <tr>
+              <td><?= htmlspecialchars($row['nombre_vendedor'] ?? '') ?></td>
+              <td><?= htmlspecialchars($row['experiencia'] ?? '') ?></td>
+              <td><span class="text-monospace"><?= htmlspecialchars($row['reference_id']) ?></span></td>
+              <td><?= htmlspecialchars($row['fecha_reserva']) ?></td>
+              <td><?= htmlspecialchars($row['fecha_actividad']) ?></td>
+              <td><?= htmlspecialchars($row['titular'] ?? '') ?></td>
+              <td class="text-end"><?= (int)$row['adultos'] ?></td>
+              <td class="text-end"><?= (int)$row['ninos'] ?></td>
+              <td class="text-end"><?= (int)$row['infantes'] ?></td>
+              <td class="text-end"><?= (int)$row['total_pasajeros'] ?></td>
+              <td>
+                <?= ($row['airport_pickup'] === 'Sí')
+                    ? '<span class="badge text-bg-success">Sí</span>'
+                    : '<span class="badge text-bg-secondary">No</span>' ?>
+              </td>
+              <td>
+                <?= ($row['airport_dropoff'] === 'Sí')
+                    ? '<span class="badge text-bg-success">Sí</span>'
+                    : '<span class="badge text-bg-secondary">No</span>' ?>
+              </td>
+              <td class="text-end fw-semibold">$<?= number_format((float)$row['total_venta'],0,',','.') ?></td>
+            </tr>
+          <?php endwhile; ?>
+          </tbody>
+          <tfoot class="table-secondary fw-bold">
+            <tr>
+              <td colspan="6" class="text-end">TOTAL</td>
+              <td class="text-end"><?= (int)$totalRow_ta['total_adultos'] ?></td>
+              <td class="text-end"><?= (int)$totalRow_ta['total_ninos'] ?></td>
+              <td class="text-end"><?= (int)$totalRow_ta['total_infantes'] ?></td>
+              <td class="text-end">
+                <?= (int)($totalRow_ta['total_adultos'] + $totalRow_ta['total_ninos'] + $totalRow_ta['total_infantes']) ?>
+              </td>
+              <td colspan="2"></td>
+              <td class="text-end">$<?= number_format((float)$totalRow_ta['total_venta'],0,',','.') ?></td>
             </tr>
           </tfoot>
         </table>
